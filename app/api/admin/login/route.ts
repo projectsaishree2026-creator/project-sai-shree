@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, SESSION_MAX_AGE, checkPassword, createSessionToken } from "@/lib/admin/session";
 import { allowLoginAttempt, resetLoginAttempts } from "@/lib/admin/rate-limit";
 import { sameOrigin } from "@/lib/admin/require-admin";
+import { ADMIN_KEY_HEADER, adminKey } from "@/lib/admin/admin-path";
 
 const cookieOpts = {
   httpOnly: true,
@@ -16,6 +17,9 @@ function clientIp(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  // Only the login page at the secret URL knows the key; anything else gets a plain 404.
+  const key = adminKey();
+  if (!key || req.headers.get(ADMIN_KEY_HEADER) !== key) return new NextResponse(null, { status: 404 });
   if (!(await sameOrigin())) return NextResponse.json({ error: "Cross-site request blocked" }, { status: 403 });
   if (!process.env.ADMIN_PASSWORD || !process.env.ADMIN_SESSION_SECRET) {
     return NextResponse.json({ error: "Admin login is not configured on the server." }, { status: 500 });

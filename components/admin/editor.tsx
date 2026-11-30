@@ -1,5 +1,8 @@
 "use client";
 
+/** Login page of the secret editor URL this page is served at (e.g. /ss-x7k2m9q4/login). */
+const loginUrl = () => `${window.location.pathname.replace(/\/$/, "")}/login`;
+
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ExternalLink, Loader2, LogOut, Plus, Search, Trash2, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -42,7 +45,7 @@ export function AdminEditor() {
     (async () => {
       try {
         const res = await fetch(`/api/admin/content/${section}`, { cache: "no-store" });
-        if (res.status === 401) return void (window.location.href = "/admin/login");
+        if (res.status === 401) return void (window.location.href = loginUrl());
         const json = await res.json().catch(() => ({}));
         if (cancelled) return;
         if (!res.ok) return fail(json.error || "Could not load this section");
@@ -106,7 +109,7 @@ export function AdminEditor() {
     });
     const json = await res.json().catch(() => ({}));
     setSaving(false);
-    if (res.status === 401) return void (window.location.href = "/admin/login");
+    if (res.status === 401) return void (window.location.href = loginUrl());
     if (!res.ok) {
       const map: Record<string, string> = {};
       for (const i of json.issues ?? []) map[i.path] ??= i.message;
@@ -130,7 +133,7 @@ export function AdminEditor() {
   async function logout() {
     if (dirty && !confirm("You have unsaved changes. Log out anyway?")) return;
     await fetch("/api/admin/login", { method: "DELETE" });
-    window.location.href = "/admin/login";
+    window.location.href = loginUrl();
   }
 
   const cfg = CONFIG[section];
