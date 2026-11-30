@@ -12,8 +12,8 @@ function fail(e: unknown) {
   return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
 }
 
-export async function GET(_req: NextRequest, { params }: Ctx) {
-  const denied = await requireAdmin();
+export async function GET(req: NextRequest, { params }: Ctx) {
+  const denied = await requireAdmin(req.method);
   if (denied) return denied;
   const { key } = await params;
   if (!isCollectionKey(key)) return NextResponse.json({ error: "Unknown section" }, { status: 404 });
@@ -26,7 +26,7 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
 }
 
 export async function PUT(req: NextRequest, { params }: Ctx) {
-  const denied = await requireAdmin();
+  const denied = await requireAdmin(req.method);
   if (denied) return denied;
   const { key } = await params;
   if (!isCollectionKey(key)) return NextResponse.json({ error: "Unknown section" }, { status: 404 });

@@ -18,7 +18,11 @@ function b64url(bytes: Uint8Array) {
 async function hmac(data: string) {
   const secret = process.env.ADMIN_SESSION_SECRET;
   if (!secret || secret.length < 32) throw new Error("ADMIN_SESSION_SECRET must be set (32+ characters)");
-  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  // The signing key also depends on ADMIN_PASSWORD, so changing the password
+  // instantly invalidates every session that was signed in with the old one.
+  const pwHash = await crypto.subtle.digest("SHA-256", enc.encode(process.env.ADMIN_PASSWORD ?? ""));
+  const keyMaterial = enc.encode(`${secret}:${b64url(new Uint8Array(pwHash))}`);
+  const key = await crypto.subtle.importKey("raw", keyMaterial, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return b64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(data))));
 }
 

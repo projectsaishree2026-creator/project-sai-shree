@@ -10,4 +10,5 @@ export const COLLECTIONS = {
 
 export type CollectionKey = keyof typeof COLLECTIONS;
 export const COLLECTION_KEYS = Object.keys(COLLECTIONS) as CollectionKey[];
-export const isCollectionKey = (k: string): k is CollectionKey => k in COLLECTIONS;
+// Object.hasOwn, not `in`: `"constructor" in COLLECTIONS` is true via the prototype.
+export const isCollectionKey = (k: string): k is CollectionKey => Object.hasOwn(COLLECTIONS, k);
