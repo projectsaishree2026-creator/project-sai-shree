@@ -21,7 +21,7 @@
 | ID | Sev | Category | Location | Status |
 |---|---|---|---|---|
 | F1 | Critical | Dependencies | `package.json` (next 16.2.4) | Fixed |
-| F2 | High | Brute force | `app/api/admin/login/route.ts` | Fixed in code; needs Upstash env vars |
+| F2 | High | Brute force | `app/api/admin/login/route.ts` | Fixed in code; Upstash pending (in-memory limit + secret `ADMIN_PATH` meanwhile) |
 | F3 | Medium | Headers / clickjacking | `next.config.js` | Fixed |
 | F4 | Medium | Dependencies | zod < 4.6.6 + 16 transitive advisories | Fixed |
 | F5 | Medium | Sessions | `lib/admin/session.ts` | Fixed |
@@ -29,8 +29,8 @@
 | F7 | Low | CSRF (defense in depth) | `lib/admin/require-admin.ts`, login route | Fixed |
 | F8 | Low | Input handling | `lib/admin/collections.ts` | Fixed |
 | F9 | Low | Auth model | single shared password, no 2FA | Accepted risk / future |
-| I1 | Info | Functionality | `/api/contact` drops messages | Needs Arsh |
-| I2 | Info | Dead code | `/api/appointment`, `/api/whatsapp` | Needs Arsh |
+| I1 | Info | Functionality | `/api/contact` (unused) | Fixed (removed) |
+| I2 | Info | Dead code | `/api/appointment`, `/api/whatsapp` | Fixed (removed) |
 | I3 | Info | Repo visibility | public GitHub repo | Needs Arsh |
 | I4 | Info | Config | duplicate `next.config.ts` stub (ignored by Next) | Cosmetic |
 | F10 | Low | Exposure | `/admin` publicly discoverable | Fixed (needs `ADMIN_PATH` env var) |
@@ -88,12 +88,12 @@ Anyone with the password is a full admin, and there is no per-person audit trail
 ## Action items for Arsh
 1. **Set `ADMIN_PATH`** in Vercel (Production + Preview) *before* merging, e.g. `ss-` + 8–12 random lowercase letters/digits. Without it the editor is switched off. Bookmark `https://www.saishreepolyclinic.com/<ADMIN_PATH>/login`.
 1. **Deploy this branch** (merge → Vercel redeploys). F1 is live on production until then.
-2. **Upstash Redis** env vars in Vercel Production (F2).
+2. **Upstash Redis** env vars in Vercel Production (F2). *Pending, add later.* Until then the login uses the per-instance memory limit, and the secret `ADMIN_PATH` (F10) hides the login API.
 3. **Check env values in Vercel:** `ADMIN_PASSWORD` ≥ 16 random characters (not a clinic name or phone number). `ADMIN_SESSION_SECRET` = 64 hex chars (`openssl rand -hex 32`). After deploying, existing admin sessions are logged out once, which is expected.
 4. **`GITHUB_TOKEN`:** fine-grained, this repo only, Contents read/write only, with an expiry date. Set a reminder to renew it.
 5. **2FA** on the GitHub account, Vercel and Hostinger. The GitHub account can edit the live site.
-6. **I1:** the contact form only `console.log`s messages, and `removeConsole` strips that in production, so **patient messages are silently lost**. Wire up email (Resend) or WhatsApp.
-7. **I2:** `/api/appointment` and `/api/whatsapp` aren't used by any page. Approve deletion to reduce attack surface.
+6. **I1:** ~~contact form drops messages.~~ Correction (2026-11-30): the `ContactForm` component was never rendered on any page (every page uses the WhatsApp appointment form), so no patient messages were lost. The unused form, `/api/contact` and `contactSchema` were removed. Production now keeps `console.error` so server errors reach Vercel logs.
+7. **I2:** ~~`/api/appointment` and `/api/whatsapp` aren't used by any page.~~ Removed on 2026-11-30.
 8. **I3:** the repo is public, so admin code and all edit history are readable. No secrets were found, but making it private costs nothing on Vercel.
 
 ## Checked and clean

@@ -70,7 +70,9 @@ const nextConfig = {
     ];
   },
   compiler: {
-    removeConsole: process.env.NODE_ENV === "production",
+    // Strip console.log etc. in production, but keep console.error so server failures
+    // (e.g. GitHub errors from the website editor) still show up in Vercel's logs.
+    removeConsole: process.env.NODE_ENV === "production" ? { exclude: ["error"] } : false,
   },
 };
 
