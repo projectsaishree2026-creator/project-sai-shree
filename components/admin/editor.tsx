@@ -132,7 +132,10 @@ export function AdminEditor() {
 
   async function logout() {
     if (dirty && !confirm("You have unsaved changes. Log out anyway?")) return;
-    await fetch("/api/admin/login", { method: "DELETE" });
+    // proxy.ts only lets /api/admin/login through with the secret key header, and the
+    // editor is served at /<ADMIN_PATH>, so the key is this page's path.
+    const key = window.location.pathname.replace(/^\/+|\/+$/g, "");
+    await fetch("/api/admin/login", { method: "DELETE", headers: { "x-admin-key": key } });
     window.location.href = loginUrl();
   }
 
