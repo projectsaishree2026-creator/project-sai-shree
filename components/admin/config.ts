@@ -16,6 +16,8 @@ export type Field =
       placeholder?: string;
       /** Only editable when adding a new item */
       lockedWhenSaved?: boolean;
+      /** Span both columns of the form grid */
+      wide?: boolean;
     }
   | { type: "slug"; key: string; label: string; from: string; help?: string; lockedWhenSaved?: boolean }
   | { type: "color"; key: string; label: string; help?: string }
@@ -28,11 +30,15 @@ export type Field =
 
 export interface ObjectConfig {
   kind: "object";
+  /** One line under the section title */
+  description: string;
   intro: string;
   fields: Field[];
 }
 export interface ListConfig {
   kind: "list";
+  /** One line under the section title */
+  description: string;
   intro: string;
   singular: string;
   title: (it: Item) => string;
@@ -52,6 +58,8 @@ const SEO: Field[] = [
   { type: "text", key: "seoTitle", label: "SEO title (Google headline)", maxLen: 60, help: "Aim for 50–60 characters." },
   { type: "textarea", key: "metaDescription", label: "Meta description (Google snippet)", maxLen: 158, rows: 3, help: "Aim for 140–158 characters." },
 ];
+/** Groups with key "" only change the layout: their fields stay on the same object. */
+const SEO_CARD: Field = { type: "group", key: "", label: "Search engines (SEO)", fields: SEO };
 
 const today = () => new Date().toISOString().slice(0, 10);
 const rid = () => Math.random().toString(36).slice(2, 8);
@@ -59,12 +67,20 @@ const rid = () => Math.random().toString(36).slice(2, 8);
 export const CONFIG: Record<CollectionKey, CollectionConfig> = {
   clinic: {
     kind: "object",
+    description: "Contact details, timings and map shown across the whole site.",
     intro:
       "Contact details shown across the whole site, in Google search data and on the map. Name, address and phone must match the Google Business Profile exactly.",
     fields: [
-      { type: "text", key: "name", label: "Clinic name" },
-      { type: "text", key: "tagline", label: "Tagline" },
-      { type: "textarea", key: "description", label: "Short description", rows: 2, maxLen: 158 },
+      {
+        type: "group",
+        key: "",
+        label: "Basics",
+        fields: [
+          { type: "text", key: "name", label: "Clinic name" },
+          { type: "text", key: "tagline", label: "Tagline" },
+          { type: "textarea", key: "description", label: "Short description", rows: 2, maxLen: 158 },
+        ],
+      },
       {
         type: "group",
         key: "",
@@ -82,7 +98,7 @@ export const CONFIG: Record<CollectionKey, CollectionConfig> = {
         key: "",
         label: "Address",
         fields: [
-          { type: "text", key: "address", label: "Full address" },
+          { type: "text", key: "address", label: "Full address", wide: true },
           { type: "text", key: "streetAddress", label: "Street address" },
           { type: "text", key: "city", label: "City" },
           { type: "text", key: "state", label: "State" },
@@ -126,26 +142,34 @@ export const CONFIG: Record<CollectionKey, CollectionConfig> = {
         label: "Google Business Profile",
         fields: [
           { type: "text", key: "placeId", label: "Place ID" },
-          { type: "url", key: "mapsUrl", label: "Maps link" },
-          { type: "url", key: "reviewsUrl", label: "Reviews link" },
-          { type: "url", key: "writeReviewUrl", label: "Write-a-review link" },
+          { type: "url", key: "mapsUrl", wide: true, label: "Maps link" },
+          { type: "url", key: "reviewsUrl", wide: true, label: "Reviews link" },
+          { type: "url", key: "writeReviewUrl", wide: true, label: "Write-a-review link" },
         ],
       },
       {
         type: "group",
-        key: "geo",
-        label: "Map pin",
+        key: "",
+        label: "Map",
         fields: [
-          { type: "number", key: "latitude", label: "Latitude" },
-          { type: "number", key: "longitude", label: "Longitude" },
+          {
+            type: "group",
+            key: "geo",
+            label: "Map pin",
+            fields: [
+              { type: "number", key: "latitude", label: "Latitude" },
+              { type: "number", key: "longitude", label: "Longitude" },
+            ],
+          },
+          { type: "url", key: "mapEmbedUrl", label: "Map embed URL", wide: true },
         ],
       },
-      { type: "url", key: "mapEmbedUrl", label: "Map embed URL" },
     ],
   },
 
   doctors: {
     kind: "list",
+    description: "Doctor cards and profile pages.",
     intro: "Doctor cards and profile pages. Leave a field blank if it isn't confirmed — the site hides it rather than guessing.",
     singular: "doctor",
     title: (d) => d.name || "New doctor",
@@ -169,31 +193,51 @@ export const CONFIG: Record<CollectionKey, CollectionConfig> = {
     finalize: (d) => ({ ...d, id: d.id || d.slug }),
     previewPath: (d) => `/doctors/${d.slug}`,
     fields: [
-      { type: "text", key: "name", label: "Full name", placeholder: "Dr. Firstname Lastname" },
-      { type: "slug", key: "slug", label: "Page URL", from: "name", lockedWhenSaved: true, help: "Changing a live doctor's URL breaks Google links, so it is locked once saved." },
-      { type: "image", key: "image", label: "Photo", folder: "doctors", nameFrom: "slug", help: "Square or portrait WebP/JPG, under 1.5 MB." },
-      { type: "text", key: "qualification", label: "Qualification", placeholder: "MBBS, MD (Medicine)", help: "As printed by the doctor. Leave blank until confirmed." },
-      { type: "text", key: "role", label: "Role", placeholder: "Neurologist" },
       {
-        type: "select",
-        key: "specialtySlug",
-        label: "Department",
-        options: "services",
-        onPick: (item, value, services) => ({ ...item, specialtySlug: value, specialty: services.find((s) => s.slug === value)?.name ?? item.specialty }),
+        type: "group",
+        key: "",
+        label: "Profile",
+        fields: [
+          { type: "text", key: "name", label: "Full name", placeholder: "Dr. Firstname Lastname" },
+          { type: "slug", key: "slug", label: "Page URL", from: "name", lockedWhenSaved: true, help: "Changing a live doctor's URL breaks Google links, so it is locked once saved." },
+          { type: "image", key: "image", label: "Photo", folder: "doctors", nameFrom: "slug", help: "A square or portrait photo works best." },
+          { type: "text", key: "qualification", label: "Qualification", placeholder: "MBBS, MD (Medicine)", help: "As printed by the doctor. Leave blank until confirmed." },
+          { type: "text", key: "role", label: "Role", placeholder: "Neurologist" },
+          {
+            type: "select",
+            key: "specialtySlug",
+            label: "Department",
+            options: "services",
+            onPick: (item, value, services) => ({ ...item, specialtySlug: value, specialty: services.find((s) => s.slug === value)?.name ?? item.specialty }),
+          },
+          { type: "text", key: "experience", label: "Experience", placeholder: "12 Years", help: "Leave blank until confirmed." },
+          { type: "text", key: "available", label: "Consulting days", placeholder: "Mon, Wed, Fri", help: "Use “Everyday” (Mon–Sat) or “By appointment” for special wording." },
+          { type: "list", key: "languages", label: "Languages", placeholder: "Odia" },
+        ],
       },
-      { type: "text", key: "experience", label: "Experience", placeholder: "12 Years", help: "Leave blank until confirmed." },
-      { type: "text", key: "available", label: "Consulting days", placeholder: "Mon, Wed, Fri", help: "Use “Everyday” (Mon–Sat) or “By appointment” for special wording." },
-      { type: "list", key: "languages", label: "Languages", placeholder: "Odia" },
-      { type: "textarea", key: "bio", label: "Card bio (one sentence)", maxLen: 130, rows: 2, help: "~110–130 characters keeps every card the same height." },
-      { type: "textarea", key: "about", label: "Extra detail (profile page only)", rows: 3 },
-      { type: "url", key: "website", label: "Personal website", help: "Leave blank to hide the “Visit Website” button." },
-      ...SEO,
-      { type: "text", key: "id", label: "Internal ID", lockedWhenSaved: true, help: "Filled automatically from the page URL." },
+      {
+        type: "group",
+        key: "",
+        label: "Text on the site",
+        fields: [
+          { type: "textarea", key: "bio", label: "Card bio (one sentence)", maxLen: 130, rows: 2, help: "~110–130 characters keeps every card the same height." },
+          { type: "textarea", key: "about", label: "Extra detail (profile page only)", rows: 3 },
+          { type: "url", key: "website", label: "Personal website", wide: true, help: "Leave blank to hide the “Visit Website” button." },
+        ],
+      },
+      SEO_CARD,
+      {
+        type: "group",
+        key: "",
+        label: "Advanced",
+        fields: [{ type: "text", key: "id", label: "Internal ID", lockedWhenSaved: true, help: "Filled automatically from the page URL." }],
+      },
     ],
   },
 
   services: {
     kind: "list",
+    description: "Department cards and the summary on each department page.",
     intro:
       "Department cards and the summary parts of each department page. New departments need full page content written first, so adding or removing one is done by your developer.",
     singular: "service",
@@ -202,19 +246,34 @@ export const CONFIG: Record<CollectionKey, CollectionConfig> = {
     canAdd: false,
     previewPath: (s) => `/services/${s.slug}`,
     fields: [
-      { type: "text", key: "name", label: "Department name" },
-      { type: "textarea", key: "shortDesc", label: "Short description", rows: 2 },
-      { type: "list", key: "features", label: "Facilities / tests", placeholder: "HbA1c Testing" },
-      { type: "list", key: "conditions", label: "Conditions treated", placeholder: "Type 2 Diabetes" },
-      { type: "checkbox", key: "doctorAvailable", label: "Show “Doctor available” badge" },
-      { type: "select", key: "icon", label: "Icon", options: SERVICE_ICON_NAMES },
-      { type: "color", key: "color", label: "Accent colour" },
-      ...SEO,
+      {
+        type: "group",
+        key: "",
+        label: "Department",
+        fields: [
+          { type: "text", key: "name", label: "Department name" },
+          { type: "select", key: "icon", label: "Icon", options: SERVICE_ICON_NAMES },
+          { type: "textarea", key: "shortDesc", label: "Short description", rows: 2 },
+          { type: "color", key: "color", label: "Accent colour" },
+          { type: "checkbox", key: "doctorAvailable", label: "Show “Doctor available” badge" },
+        ],
+      },
+      {
+        type: "group",
+        key: "",
+        label: "Lists on the page",
+        fields: [
+          { type: "list", key: "features", label: "Facilities / tests", placeholder: "HbA1c Testing" },
+          { type: "list", key: "conditions", label: "Conditions treated", placeholder: "Type 2 Diabetes" },
+        ],
+      },
+      SEO_CARD,
     ],
   },
 
   faq: {
     kind: "list",
+    description: "Questions and answers on the FAQ page.",
     intro: "Questions shown on the FAQ page. Order matters — the homepage shows the first 8.",
     singular: "FAQ",
     title: (f) => f.question || "New question",
@@ -222,14 +281,22 @@ export const CONFIG: Record<CollectionKey, CollectionConfig> = {
     canAdd: true,
     newItem: () => ({ id: `faq-${rid()}`, question: "", answer: "", category: "Visiting" }),
     fields: [
-      { type: "text", key: "question", label: "Question" },
-      { type: "textarea", key: "answer", label: "Answer", rows: 5 },
-      { type: "select", key: "category", label: "Category", options: ["Visiting", "Appointments", "Services", "Billing", "Consultations"] },
+      {
+        type: "group",
+        key: "",
+        label: "Question",
+        fields: [
+          { type: "text", key: "question", label: "Question", wide: true },
+          { type: "select", key: "category", label: "Category", options: ["Visiting", "Appointments", "Services", "Billing", "Consultations"] },
+          { type: "textarea", key: "answer", label: "Answer", rows: 5 },
+        ],
+      },
     ],
   },
 
   testimonials: {
     kind: "list",
+    description: "Patient reviews shown on the homepage.",
     intro: "Patient reviews on the homepage. Only publish real reviews the patient agreed to share.",
     singular: "testimonial",
     title: (t) => t.name || "New testimonial",
@@ -248,18 +315,33 @@ export const CONFIG: Record<CollectionKey, CollectionConfig> = {
           .toUpperCase(),
     }),
     fields: [
-      { type: "text", key: "name", label: "Patient name" },
-      { type: "text", key: "location", label: "Location" },
-      { type: "select", key: "rating", label: "Rating", options: ["5", "4", "3", "2", "1"] },
-      { type: "textarea", key: "review", label: "Review", rows: 4 },
-      { type: "text", key: "specialty", label: "Department", placeholder: "Gynecology" },
-      { type: "text", key: "initials", label: "Initials", help: "Filled from the name if left blank." },
-      { type: "color", key: "color", label: "Avatar colour" },
+      {
+        type: "group",
+        key: "",
+        label: "Review",
+        fields: [
+          { type: "text", key: "name", label: "Patient name" },
+          { type: "text", key: "location", label: "Location" },
+          { type: "select", key: "rating", label: "Rating", options: ["5", "4", "3", "2", "1"] },
+          { type: "text", key: "specialty", label: "Department", placeholder: "Gynecology" },
+          { type: "textarea", key: "review", label: "Review", rows: 4 },
+        ],
+      },
+      {
+        type: "group",
+        key: "",
+        label: "Avatar",
+        fields: [
+          { type: "text", key: "initials", label: "Initials", help: "Filled from the name if left blank." },
+          { type: "color", key: "color", label: "Avatar colour" },
+        ],
+      },
     ],
   },
 
   blog: {
     kind: "list",
+    description: "Health articles on the blog.",
     intro: "Health articles. No cure promises, no prices, and add emergency guidance where relevant.",
     singular: "post",
     title: (p) => p.title || "New post",
@@ -282,40 +364,68 @@ export const CONFIG: Record<CollectionKey, CollectionConfig> = {
     }),
     previewPath: (p) => `/blog/${p.slug}`,
     fields: [
-      { type: "text", key: "title", label: "Title" },
-      { type: "slug", key: "slug", label: "Page URL", from: "title", lockedWhenSaved: true },
-      { type: "select", key: "service", label: "Department", options: "services" },
-      { type: "date", key: "datePublished", label: "Published" },
-      { type: "date", key: "dateModified", label: "Last updated", help: "Update this when you change the article." },
-      { type: "textarea", key: "excerpt", label: "Excerpt", rows: 3 },
-      { type: "list", key: "keyTakeaways", label: "Key takeaways", multiline: true },
       {
-        type: "repeater",
-        key: "sections",
+        type: "group",
+        key: "",
+        label: "Article",
+        fields: [
+          { type: "text", key: "title", label: "Title", wide: true },
+          { type: "slug", key: "slug", label: "Page URL", from: "title", lockedWhenSaved: true },
+          { type: "select", key: "service", label: "Department", options: "services" },
+          { type: "date", key: "datePublished", label: "Published" },
+          { type: "date", key: "dateModified", label: "Last updated", help: "Update this when you change the article." },
+          { type: "textarea", key: "excerpt", label: "Excerpt", rows: 3 },
+          { type: "list", key: "keyTakeaways", label: "Key takeaways", multiline: true },
+        ],
+      },
+      {
+        type: "group",
+        key: "",
         label: "Sections",
-        itemTitle: (s, i) => s.heading || `Section ${i + 1}`,
-        newItem: () => ({ heading: "", paragraphs: [""] }),
         fields: [
-          { type: "text", key: "heading", label: "Heading" },
-          { type: "list", key: "paragraphs", label: "Paragraphs", multiline: true },
-          { type: "list", key: "list", label: "Bullet points", multiline: true },
-          { type: "textarea", key: "callout", label: "Highlighted note (optional)", rows: 2 },
+          {
+            type: "repeater",
+            key: "sections",
+            label: "Sections",
+            itemTitle: (s, i) => s.heading || `Section ${i + 1}`,
+            newItem: () => ({ heading: "", paragraphs: [""] }),
+            fields: [
+              { type: "text", key: "heading", label: "Heading" },
+              { type: "list", key: "paragraphs", label: "Paragraphs", multiline: true },
+              { type: "list", key: "list", label: "Bullet points", multiline: true },
+              { type: "textarea", key: "callout", label: "Highlighted note (optional)", rows: 2 },
+            ],
+          },
         ],
       },
       {
-        type: "repeater",
-        key: "faqs",
+        type: "group",
+        key: "",
         label: "FAQs",
-        itemTitle: (f, i) => f.q || `Question ${i + 1}`,
-        newItem: () => ({ q: "", a: "" }),
         fields: [
-          { type: "text", key: "q", label: "Question" },
-          { type: "textarea", key: "a", label: "Answer", rows: 3 },
+          {
+            type: "repeater",
+            key: "faqs",
+            label: "FAQs",
+            itemTitle: (f, i) => f.q || `Question ${i + 1}`,
+            newItem: () => ({ q: "", a: "" }),
+            fields: [
+              { type: "text", key: "q", label: "Question" },
+              { type: "textarea", key: "a", label: "Answer", rows: 3 },
+            ],
+          },
         ],
       },
-      { type: "text", key: "ctaHeading", label: "Call-to-action heading" },
-      { type: "textarea", key: "ctaText", label: "Call-to-action text", rows: 2 },
-      ...SEO,
+      {
+        type: "group",
+        key: "",
+        label: "Call to action",
+        fields: [
+          { type: "text", key: "ctaHeading", label: "Call-to-action heading", wide: true },
+          { type: "textarea", key: "ctaText", label: "Call-to-action text", rows: 2 },
+        ],
+      },
+      SEO_CARD,
     ],
   },
 };
