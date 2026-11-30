@@ -12,15 +12,17 @@ export default function AdminLogin() {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    // The editor's secret base URL is whatever this page was opened at, minus "/login".
+    const base = window.location.pathname.replace(/\/login\/?$/, "");
     const res = await fetch("/api/admin/login", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-admin-key": base.replace(/^\//, "") },
       body: JSON.stringify({ password }),
     });
     const json = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setError(json.error || "Login failed");
-    window.location.href = "/admin";
+    window.location.href = base;
   }
 
   return (

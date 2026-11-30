@@ -518,3 +518,8 @@
   line-height: 1.3;
 }
 .odia :is(p, li, dd) { line-height: 1.8; }
+
+/* Admin editor: hide the public site's navbar, footer and floating buttons (see components/layout/public-only.tsx) */
+body:has([data-admin-shell]) [data-public-only] {
+  display: none;
+}

@@ -33,6 +33,7 @@
 | I2 | Info | Dead code | `/api/appointment`, `/api/whatsapp` | Needs Arsh |
 | I3 | Info | Repo visibility | public GitHub repo | Needs Arsh |
 | I4 | Info | Config | duplicate `next.config.ts` stub (ignored by Next) | Cosmetic |
+| F10 | Low | Exposure | `/admin` publicly discoverable | Fixed (needs `ADMIN_PATH` env var) |
 
 ### F1 · Critical · Next.js 16.2.4 had known remote-code-execution bugs
 - **What:** 16.2.4 predates the Aug–Nov 2026 Next.js security releases. These include an unauthenticated RCE in AVIF image optimization (this site enables `formats: ["image/avif", …]`), an RCE in SVG processing via sharp, an image-optimizer SSRF and cache-poisoning bugs. `npm audit` rated it critical.
@@ -75,10 +76,17 @@ The cookie was already `SameSite=strict`, which blocks this. Now admin PUT/POST/
 ### F9 · Low · Single shared password, no 2FA (accepted for now)
 Anyone with the password is a full admin, and there is no per-person audit trail beyond commits. Fine for a one-clinic editor if the password is long and random. Future upgrade: Auth.js with Google sign-in limited to named emails.
 
+### F10 · Low · Admin panel was easy to find
+- **What:** `/admin` showed a login page to anyone, `robots.txt` listed `/admin`, and `/api/admin/*` answered "Not signed in". This told attackers exactly where to aim password guessing. (The panel itself was never open: everything behind the login required the password.)
+- **Fix:** the editor now lives at a secret URL set by the `ADMIN_PATH` env var (`/<ADMIN_PATH>` and `/<ADMIN_PATH>/login`). `proxy.ts` returns the site's normal 404 for `/admin`, `/admin/*`, all `/api/admin/*` without a session, and the login API without the secret key header. `/admin` was removed from robots.txt. Admin responses get `no-store` + `noindex`. The navbar/footer are now hidden on the editor via a CSS marker instead of a URL check. If `ADMIN_PATH` is missing or invalid, the editor is switched off entirely.
+- **Verified:** without the secret, `/admin`, `/admin/login`, `/api/admin/content/*`, `/api/admin/upload` and `POST /api/admin/login` → 404. The secret URL redirects to its login page; login → editor works; public pages are unchanged.
+- **Note:** a secret URL hides the door; the password is still the lock. Keep both strong.
+
 ### Also added
 `import "server-only"` in `lib/admin/store.ts` (holds `GITHUB_TOKEN`) and `require-admin.ts`. A client component importing them now fails the build.
 
 ## Action items for Arsh
+1. **Set `ADMIN_PATH`** in Vercel (Production + Preview) *before* merging, e.g. `ss-` + 8–12 random lowercase letters/digits. Without it the editor is switched off. Bookmark `https://www.saishreepolyclinic.com/<ADMIN_PATH>/login`.
 1. **Deploy this branch** (merge → Vercel redeploys). F1 is live on production until then.
 2. **Upstash Redis** env vars in Vercel Production (F2).
 3. **Check env values in Vercel:** `ADMIN_PASSWORD` ≥ 16 random characters (not a clinic name or phone number). `ADMIN_SESSION_SECRET` = 64 hex chars (`openssl rand -hex 32`). After deploying, existing admin sessions are logged out once, which is expected.
