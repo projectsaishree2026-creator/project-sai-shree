@@ -49,8 +49,8 @@ export function focusField(path: string) {
 /* ── Layout helpers ────────────────────────────────────────── */
 const isWide = (f: Field) => f.type === "textarea" || f.type === "list" || f.type === "image" || f.type === "repeater" || f.type === "checkbox" || f.type === "slug" || ("wide" in f && !!f.wide);
 
-function Grid({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-1 gap-x-5 gap-y-5 sm:grid-cols-2">{children}</div>;
+function Grid({ children, single }: { children: React.ReactNode; single?: boolean }) {
+  return <div className={cn("grid grid-cols-1 gap-x-5 gap-y-5", !single && "sm:grid-cols-2")}>{children}</div>;
 }
 
 /** Every field path inside a set of fields, with the label to show in an error summary. */
@@ -156,8 +156,9 @@ export function Fields({
   layout?: "cards" | "plain";
 }) {
   if (layout === "plain") {
+    // Inside a repeater item (already indented in a card): one column reads better.
     return (
-      <Grid>
+      <Grid single>
         {fields.map((f, i) => (
           <FieldView key={`${f.key}-${i}`} field={f} value={value} onChange={onChange} path={path} ctx={ctx} depth={1} />
         ))}

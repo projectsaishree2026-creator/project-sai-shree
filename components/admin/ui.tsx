@@ -280,7 +280,15 @@ export function ToastView({
   raised?: boolean;
 }) {
   return (
-    <div aria-live="polite" className={cn("pointer-events-none fixed inset-x-3 z-[60] flex justify-end sm:inset-x-auto sm:right-5", raised ? "bottom-24 lg:bottom-5" : "bottom-3 sm:bottom-5")}>
+    <div
+      aria-live="polite"
+      className={cn(
+        "pointer-events-none fixed inset-x-3 z-[60] flex justify-end sm:inset-x-auto sm:right-5",
+        raised ? "bottom-24 lg:bottom-5" : "bottom-3 sm:bottom-5",
+        // While a drawer is open, sit above its footer (Done / Save) instead of covering it.
+        "[body:has([role=dialog][aria-modal=true])_&]:bottom-24 sm:[body:has([role=dialog][aria-modal=true])_&]:bottom-24 lg:[body:has([role=dialog][aria-modal=true])_&]:bottom-24",
+      )}
+    >
       <AnimatePresence>
         {toast && (
           <motion.div

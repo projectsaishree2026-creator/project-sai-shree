@@ -55,7 +55,7 @@ export interface ListConfig {
 export type CollectionConfig = ObjectConfig | ListConfig;
 
 const SEO: Field[] = [
-  { type: "text", key: "seoTitle", label: "SEO title (Google headline)", maxLen: 60, help: "Aim for 50–60 characters." },
+  { type: "text", key: "seoTitle", label: "SEO title (Google headline)", maxLen: 60, wide: true, help: "Aim for 50–60 characters." },
   { type: "textarea", key: "metaDescription", label: "Meta description (Google snippet)", maxLen: 158, rows: 3, help: "Aim for 140–158 characters." },
 ];
 /** Groups with key "" only change the layout: their fields stay on the same object. */
@@ -67,7 +67,7 @@ const rid = () => Math.random().toString(36).slice(2, 8);
 export const CONFIG: Record<CollectionKey, CollectionConfig> = {
   clinic: {
     kind: "object",
-    description: "Contact details, timings and map shown across the whole site.",
+    description: "Name, phone, address, timings, Google profile and map.",
     intro:
       "Contact details shown across the whole site, in Google search data and on the map. Name, address and phone must match the Google Business Profile exactly.",
     fields: [
@@ -198,7 +198,7 @@ export const CONFIG: Record<CollectionKey, CollectionConfig> = {
         key: "",
         label: "Profile",
         fields: [
-          { type: "text", key: "name", label: "Full name", placeholder: "Dr. Firstname Lastname" },
+          { type: "text", key: "name", label: "Full name", placeholder: "Dr. Firstname Lastname", wide: true },
           { type: "slug", key: "slug", label: "Page URL", from: "name", lockedWhenSaved: true, help: "Changing a live doctor's URL breaks Google links, so it is locked once saved." },
           { type: "image", key: "image", label: "Photo", folder: "doctors", nameFrom: "slug", help: "A square or portrait photo works best." },
           { type: "text", key: "qualification", label: "Qualification", placeholder: "MBBS, MD (Medicine)", help: "As printed by the doctor. Leave blank until confirmed." },
