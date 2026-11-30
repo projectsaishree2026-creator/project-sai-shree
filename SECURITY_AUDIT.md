@@ -30,7 +30,7 @@
 | F8 | Low | Input handling | `lib/admin/collections.ts` | Fixed |
 | F9 | Low | Auth model | single shared password, no 2FA | Accepted risk / future |
 | I1 | Info | Functionality | `/api/contact` drops messages | Needs Arsh |
-| I2 | Info | Dead code | `/api/appointment`, `/api/whatsapp` | Needs Arsh |
+| I2 | Info | Dead code | `/api/appointment`, `/api/whatsapp` | Fixed (removed) |
 | I3 | Info | Repo visibility | public GitHub repo | Needs Arsh |
 | I4 | Info | Config | duplicate `next.config.ts` stub (ignored by Next) | Cosmetic |
 | F10 | Low | Exposure | `/admin` publicly discoverable | Fixed (needs `ADMIN_PATH` env var) |
@@ -93,7 +93,7 @@ Anyone with the password is a full admin, and there is no per-person audit trail
 4. **`GITHUB_TOKEN`:** fine-grained, this repo only, Contents read/write only, with an expiry date. Set a reminder to renew it.
 5. **2FA** on the GitHub account, Vercel and Hostinger. The GitHub account can edit the live site.
 6. **I1:** the contact form only `console.log`s messages, and `removeConsole` strips that in production, so **patient messages are silently lost**. Wire up email (Resend) or WhatsApp.
-7. **I2:** `/api/appointment` and `/api/whatsapp` aren't used by any page. Approve deletion to reduce attack surface.
+7. **I2:** ~~`/api/appointment` and `/api/whatsapp` aren't used by any page.~~ Removed on 2026-11-30.
 8. **I3:** the repo is public, so admin code and all edit history are readable. No secrets were found, but making it private costs nothing on Vercel.
 
 ## Checked and clean
